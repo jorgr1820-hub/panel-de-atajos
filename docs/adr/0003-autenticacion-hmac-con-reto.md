@@ -32,3 +32,4 @@ todas las claves en tiempo constante; la que coincide identifica al dispositivo.
 - **Positivas:** la clave nunca viaja; peticiones irrepetibles; firma ligada a la acción; revocar o rotar es inmediato.
 - **Negativas:** dos peticiones por toque (reto + acción); implementación propia de SHA-256 en JS (verificada contra Python en las pruebas).
 - **Seguimiento:** `tests/test_firma.py` compara la implementación JS con Python en CI.
+- **Actualización (2026-12-11):** el cliente pide el reto por adelantado y lo descarta a los 25 s, así cada toque hace una sola petición. El protocolo y el servidor no cambian: el reto sigue siendo de un solo uso, de 30 s y ligado a la IP. Si el reto anticipado ya no existe (p. ej. tras reiniciar el servidor), el cliente reintenta una vez con uno nuevo; ese intento cuenta como un fallo más para el bloqueo.
