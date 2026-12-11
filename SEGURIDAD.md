@@ -12,6 +12,7 @@ que se diseñó pensando en cómo lo atacaría alguien.
 | Grabar un toque y repetirlo (replay) | Cada firma usa un reto aleatorio de un solo uso, que caduca en 30 s y solo vale para el equipo que lo pidió |
 | Adivinar la clave | 20 caracteres aleatorios (~99 bits) + bloqueo tras 8 fallos por equipo o 25 en total durante 5 min |
 | Saturar el panel pidiendo retos | Máximo 8 retos pendientes por equipo y 64 en total |
+| Saturar el panel abriendo conexiones | Máximo 32 conexiones abiertas y 10 por equipo; una conexión sin uso se cierra a los 5 s |
 | Acceso desde internet | Solo se aceptan IPs privadas de la red local |
 | Una página web maliciosa abierta en la Mac o en el iPad intenta usar el panel (CSRF, DNS rebinding) | Se exige firma con la clave; se rechazan nombres de host que no sean IPs locales o `.local`; se comprueba el origen |
 | Incrustar el panel en otra página (clickjacking) o inyectar scripts | Cabeceras CSP estrictas, `X-Frame-Options: DENY`, sin HTML dinámico |
