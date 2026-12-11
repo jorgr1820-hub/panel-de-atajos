@@ -57,6 +57,9 @@ FALLOS_IP = 8          # fallos por equipo antes de bloquear
 FALLOS_TOTAL = 25      # fallos de todos los equipos antes de bloquear el panel
 CONECTADO = 45         # segundos sin latido para considerar desconectado un dispositivo
 MAX_ADMIN = 65536      # tamaño máximo de una petición de administración
+MAX_CONEXIONES = 32    # conexiones abiertas a la vez en cada puerto
+MAX_CONEXIONES_IP = 10 # por equipo (Safari abre hasta 6 por servidor; se deja margen)
+ESPERA_INACTIVA = 5    # segundos que una conexión persistente puede quedar sin uso
 
 SECURITY_HEADERS = {
     "Cache-Control": "no-store",
@@ -270,6 +273,29 @@ def registrar_fallo(ip):
         evento("⚠️ Demasiados fallos en la red: panel bloqueado 5 minutos")
 
 
+conexiones = {}   # ip -> conexiones abiertas
+
+
+def admitir_conexion(ip):
+    """Reserva un cupo para una conexión nueva. Con conexiones persistentes, cada
+    una ocupa un hilo hasta ESPERA_INACTIVA s: el límite evita que un equipo de la
+    red acapare el servidor abriendo muchas."""
+    with lock:
+        if sum(conexiones.values()) >= MAX_CONEXIONES or conexiones.get(ip, 0) >= MAX_CONEXIONES_IP:
+            return False
+        conexiones[ip] = conexiones.get(ip, 0) + 1
+        return True
+
+
+def liberar_conexion(ip):
+    with lock:
+        n = conexiones.get(ip, 0) - 1
+        if n > 0:
+            conexiones[ip] = n
+        else:
+            conexiones.pop(ip, None)
+
+
 def ip_permitida(ip):
     try:
         a = ipaddress.ip_address(ip)
@@ -308,6 +334,11 @@ class Base(BaseHTTPRequestHandler):
 
     def _send(self, code, body, ctype="application/json; charset=utf-8", extra=None):
         data = body.encode() if isinstance(body, str) else body
+        # Con conexiones persistentes, un cuerpo que no se leyó se interpretaría
+        # como la petición siguiente: en ese caso se cierra la conexión.
+        if int(self.headers.get("Content-Length") or 0) > 0 or self.headers.get("Transfer-Encoding"):
+            self.close_connection = True
+            extra = {**(extra or {}), "Connection": "close"}
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
@@ -351,6 +382,11 @@ class Base(BaseHTTPRequestHandler):
 # --- 8787: panel para los dispositivos -------------------------------------
 
 class Panel(Base):
+    # HTTP/1.1 mantiene abierta la conexión TLS entre peticiones: cada toque deja
+    # de pagar un saludo TLS nuevo, que en un iPad de 2013 es lo más lento.
+    protocol_version = "HTTP/1.1"
+    timeout = ESPERA_INACTIVA
+
     def do_GET(self):
         if not self._filtro_red():
             return
@@ -530,8 +566,28 @@ def contexto_tls():
     return ctx
 
 
-class ServidorTLS(ThreadingHTTPServer):
+class ServidorLimitado(ThreadingHTTPServer):
+    """Servidor en hilos con un límite de conexiones abiertas (ver admitir_conexion)."""
     daemon_threads = True
+
+    def process_request(self, request, client_address):
+        if not admitir_conexion(client_address[0]):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            liberar_conexion(client_address[0])
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            liberar_conexion(client_address[0])
+
+
+class ServidorTLS(ServidorLimitado):
     ctx = None
 
     def get_request(self):
@@ -555,8 +611,7 @@ def iniciar(clase, direccion, puerto, ctx=None):
         srv = ServidorTLS((direccion, puerto), clase)
         srv.ctx = ctx
     else:
-        srv = ThreadingHTTPServer((direccion, puerto), clase)
-        srv.daemon_threads = True
+        srv = ServidorLimitado((direccion, puerto), clase)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
