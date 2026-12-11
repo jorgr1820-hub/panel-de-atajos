@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="Panel de atajos.app"
-ARCHIVOS=(server.py index.html app.js firma.js)
+ARCHIVOS=(server.py index.html app.js firma.js apple-touch-icon.png)
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/panel"

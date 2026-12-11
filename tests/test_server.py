@@ -56,7 +56,7 @@ class TestSuperficie(unittest.TestCase):
                                             "musica", "playpausa", "siguiente", "anterior"})
 
     def test_archivos_publicos(self):
-        self.assertEqual(set(srv.STATIC), {"/", "/app.js", "/firma.js"})
+        self.assertEqual(set(srv.STATIC), {"/", "/app.js", "/firma.js", "/apple-touch-icon.png"})
 
     def test_cabeceras_de_seguridad(self):
         for cabecera in ("Content-Security-Policy", "X-Frame-Options", "X-Content-Type-Options",
