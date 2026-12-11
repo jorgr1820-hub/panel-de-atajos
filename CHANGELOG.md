@@ -13,6 +13,10 @@ el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - Dependabot para las acciones de GitHub.
 - Archivo `VERSION` como única fuente de la versión; `compilar.sh` la aplica a la app.
 
+### Cambiado
+- El código QR y la app usan el nombre Bonjour de la Mac (`<nombre>.local`) en lugar de la IP: los marcadores y el ícono de la pantalla de inicio siguen funcionando cuando cambia la IP.
+- El panel sugiere en Safari añadirlo a la pantalla de inicio y explica que el ícono necesita la clave una vez.
+
 ### Documentación
 - ADR 0001–0009: registro de las decisiones de arquitectura.
 - RFC 0001: análisis del acceso por internet desde seguridad, arquitectura, desarrollo y usuario.

@@ -69,7 +69,12 @@ En el primer arranque macOS pedirá:
    - *Ajustes → General → Información → Ajustes de confianza de certificados* →
      activa **Panel de atajos CA**.
    - Comprueba que la huella SHA-256 coincide con la que muestra la app.
-3. Escanea el código QR con la cámara del dispositivo.
+3. Escanea el código QR con la cámara del dispositivo. El enlace usa el nombre
+   de la Mac (`https://<nombre-de-la-Mac>.local:8787`), que no cambia aunque el
+   router le asigne otra IP.
+4. Para abrirlo con un toque: en Safari, *Compartir → Añadir a pantalla de
+   inicio*. Abre el ícono y escribe la clave una vez: iOS guarda los datos del
+   ícono aparte de los de Safari.
 
 ## Uso
 
