@@ -65,6 +65,13 @@ class TestSuperficie(unittest.TestCase):
         self.assertIn("frame-ancestors 'none'", srv.SECURITY_HEADERS["Content-Security-Policy"])
 
 
+    def test_conexiones_persistentes_solo_en_el_panel(self):
+        self.assertEqual(srv.Panel.protocol_version, "HTTP/1.1")
+        self.assertEqual(srv.Certificado.protocol_version, "HTTP/1.0")
+        self.assertEqual(srv.Admin.protocol_version, "HTTP/1.0")
+        self.assertLessEqual(srv.Panel.timeout, 10)
+
+
 class TestFiltrosDeRed(unittest.TestCase):
     def test_ip_permitida(self):
         for ip in ("192.168.1.10", "10.0.0.5", "172.16.3.4", "127.0.0.1"):
@@ -155,6 +162,80 @@ class TestBloqueos(EstadoLimpio):
         for i in range(srv.FALLOS_TOTAL):
             srv.registrar_fallo(f"192.168.1.{i}")
         self.assertTrue(srv.bloqueado("192.168.1.250"))
+
+class TestLimiteDeConexiones(unittest.TestCase):
+    def setUp(self):
+        with srv.lock:
+            srv.conexiones.clear()
+
+    def tearDown(self):
+        with srv.lock:
+            srv.conexiones.clear()
+
+    def test_limite_por_ip(self):
+        for _ in range(srv.MAX_CONEXIONES_IP):
+            self.assertTrue(srv.admitir_conexion("192.168.1.10"))
+        self.assertFalse(srv.admitir_conexion("192.168.1.10"))
+        self.assertTrue(srv.admitir_conexion("192.168.1.11"))  # otro equipo no se ve afectado
+
+    def test_liberar_devuelve_el_cupo(self):
+        for _ in range(srv.MAX_CONEXIONES_IP):
+            srv.admitir_conexion("192.168.1.10")
+        srv.liberar_conexion("192.168.1.10")
+        self.assertTrue(srv.admitir_conexion("192.168.1.10"))
+
+    def test_limite_total(self):
+        for i in range(srv.MAX_CONEXIONES):
+            self.assertTrue(srv.admitir_conexion(f"192.168.1.{i // srv.MAX_CONEXIONES_IP + 20}"))
+        self.assertFalse(srv.admitir_conexion("192.168.1.250"))
+
+    def test_liberar_no_deja_restos(self):
+        srv.admitir_conexion("192.168.1.10")
+        srv.liberar_conexion("192.168.1.10")
+        srv.liberar_conexion("192.168.1.10")
+        self.assertEqual(srv.conexiones, {})
+
+
+class TestConexionPersistente(EstadoLimpio):
+    """Arranca el panel (sin TLS) en un puerto libre de 127.0.0.1 y comprueba que
+    varias peticiones viajan por la misma conexión."""
+
+    def setUp(self):
+        super().setUp()
+        import http.client
+        import threading
+        self.http = http.client
+        self.servidor = srv.ServidorLimitado(("127.0.0.1", 0), srv.Panel)
+        threading.Thread(target=self.servidor.serve_forever, daemon=True).start()
+        self.puerto = self.servidor.server_address[1]
+
+    def tearDown(self):
+        self.servidor.shutdown()
+        self.servidor.server_close()
+
+    def test_varias_peticiones_por_una_conexion(self):
+        c = self.http.HTTPConnection("127.0.0.1", self.puerto, timeout=5)
+        c.request("GET", "/reto")
+        r = c.getresponse()
+        r.read()
+        self.assertEqual(r.status, 200)
+        sock = c.sock
+        self.assertIsNotNone(sock)
+        c.request("GET", "/reto")
+        r = c.getresponse()
+        r.read()
+        self.assertEqual(r.status, 200)
+        self.assertIs(c.sock, sock)  # la misma conexión, sin abrir otra
+        c.close()
+
+    def test_cuerpo_inesperado_cierra_la_conexion(self):
+        c = self.http.HTTPConnection("127.0.0.1", self.puerto, timeout=5)
+        c.request("POST", "/accion/estado", body=b"x")
+        r = c.getresponse()
+        r.read()
+        self.assertEqual(r.status, 413)
+        self.assertEqual(r.getheader("Connection"), "close")
+        c.close()
 
 
 if __name__ == "__main__":

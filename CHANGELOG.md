@@ -7,6 +7,10 @@ el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Rendimiento
+- Conexiones persistentes (HTTP/1.1) en el panel: los toques reutilizan la conexión TLS en lugar de abrir una nueva cada vez. Límite de 32 conexiones abiertas y 10 por equipo; se cierran tras 5 s sin uso.
+- Reto anticipado en el cliente: un toque hace una sola petición en lugar de dos. Los retos siguen siendo de un solo uso, de 30 s y ligados a la IP.
+
 ### Agregado
 - Ícono propio (un pollito) para la pantalla de inicio del iPad: `/apple-touch-icon.png`.
 - Pruebas unitarias del servidor (22) y verificación de `firma.js` contra Python.

@@ -31,11 +31,49 @@
     xhr.send();
   }
 
-  function firmar(accion, listo) {
+  // Reto anticipado: se pide un reto antes de que haga falta, así un toque solo
+  // necesita una petición. Sigue siendo de un solo uso, ligado a la IP y con
+  // caducidad de 30 s en el servidor; aquí se descarta a los 25 s por margen.
+  var VIGENCIA_RETO = 25000;
+  var retoListo = null;   // { reto, hora }
+  var pidiendoReto = false;
+
+  function anticiparReto() {
+    if (pidiendoReto || !leerClave()) return;
+    pidiendoReto = true;
+    pedir('GET', '/reto', {}, function (status, datos) {
+      pidiendoReto = false;
+      if (status === 200 && datos.reto) retoListo = { reto: datos.reto, hora: Date.now() };
+    });
+  }
+
+  function tomarReto() {
+    var r = retoListo;
+    retoListo = null;
+    return r && Date.now() - r.hora < VIGENCIA_RETO ? r.reto : null;
+  }
+
+  function enviar(accion, reto, listo) {
+    var firma = Firma.hmac(leerClave(), reto + ':' + accion);
+    pedir('POST', '/accion/' + accion, { 'X-Reto': reto, 'X-Firma': firma }, listo);
+  }
+
+  function firmarConRetoNuevo(accion, listo) {
     pedir('GET', '/reto', {}, function (status, datos) {
       if (status !== 200) return listo(status, datos);
-      var firma = Firma.hmac(leerClave(), datos.reto + ':' + accion);
-      pedir('POST', '/accion/' + accion, { 'X-Reto': datos.reto, 'X-Firma': firma }, listo);
+      enviar(accion, datos.reto, listo);
+    });
+  }
+
+  function firmar(accion, listo) {
+    var terminar = function (status, datos) { listo(status, datos); anticiparReto(); };
+    var reto = tomarReto();
+    if (!reto) return firmarConRetoNuevo(accion, terminar);
+    enviar(accion, reto, function (status, datos) {
+      // Si el servidor se reinició (p. ej. al renovar el certificado), el reto
+      // anticipado ya no existe: se reintenta una vez con uno nuevo.
+      if (status === 401) return firmarConRetoNuevo(accion, terminar);
+      terminar(status, datos);
     });
   }
 
@@ -84,6 +122,12 @@
     guardarClave(normalizar(m[1]));
     try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = ''; }
   }
+
+  // Al volver a la app desde otra (o encender la pantalla), el reto guardado
+  // puede haber caducado: se pide uno nuevo para que el primer toque sea rápido.
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) anticiparReto();
+  });
 
   comprobarEstado();
   // Latido: la app de la Mac muestra el dispositivo como conectado mientras llegue.
