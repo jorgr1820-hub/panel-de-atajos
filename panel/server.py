@@ -47,7 +47,8 @@ PUERTO, PUERTO_CERT, PUERTO_ADMIN = 8787, 8788, 8789
 
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/firma.js": ("firma.js", "application/javascript; charset=utf-8"),
-          "/app.js": ("app.js", "application/javascript; charset=utf-8")}
+          "/app.js": ("app.js", "application/javascript; charset=utf-8"),
+          "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png")}
 
 RETO_TTL = 30          # segundos que vale un reto
 RETOS_MAX = 64         # retos pendientes en total

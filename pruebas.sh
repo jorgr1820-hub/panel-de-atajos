@@ -65,8 +65,8 @@ prueba "Las claves están en el Llavero" "$?" "0"
 prueba "No hay claves en archivos (config.json)" "$(ls panel/config.json 2>/dev/null | wc -l | tr -d ' ')" "0"
 codesign -v "$APP" 2>/dev/null; prueba "La firma de la app es válida (nada alterado)" "$?" "0"
 IGUALES=0
-for f in server.py index.html app.js firma.js; do cmp -s "panel/$f" "$APP/Contents/Resources/panel/$f" && IGUALES=$((IGUALES + 1)); done
-prueba "La app lleva la última versión del código (si no, ejecuta app/compilar.sh)" "$IGUALES" "4"
+for f in server.py index.html app.js firma.js apple-touch-icon.png; do cmp -s "panel/$f" "$APP/Contents/Resources/panel/$f" && IGUALES=$((IGUALES + 1)); done
+prueba "La app lleva la última versión del código (si no, ejecuta app/compilar.sh)" "$IGUALES" "5"
 
 echo
 echo "Resultado: $OK correctas, $MAL fallidas"

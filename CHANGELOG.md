@@ -8,6 +8,7 @@ el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Agregado
+- Ícono propio (un pollito) para la pantalla de inicio del iPad: `/apple-touch-icon.png`.
 - Pruebas unitarias del servidor (22) y verificación de `firma.js` contra Python.
 - Integración continua en GitHub Actions: pruebas, compilación, verificación del sellado y escaneo de secretos.
 - Dependabot para las acciones de GitHub.
