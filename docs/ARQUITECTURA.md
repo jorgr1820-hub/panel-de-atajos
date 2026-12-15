@@ -58,7 +58,7 @@ App macOS                                          server.py
 |---|---|
 | Transporte | TCP sobre IPv4 |
 | Cifrado (8787) | TLS 1.2 mínimo; certificado ECDSA P-256 / SHA-256 emitido por la CA del panel |
-| Aplicación | HTTP/1.0 (`http.server`) |
+| Aplicación | HTTP/1.1 con conexiones persistentes en 8787 (5 s sin uso, máx. 32 conexiones y 10 por equipo); HTTP/1.0 en 8788 y 8789 (`http.server`) |
 | Formato | JSON (UTF-8) |
 | Autenticación | Reto-respuesta HMAC-SHA256 por dispositivo |
 
