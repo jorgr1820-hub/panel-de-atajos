@@ -123,6 +123,17 @@
     try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = ''; }
   }
 
+  // En Safari de iOS (no desde el ícono) se sugiere añadir el panel a la pantalla
+  // de inicio: así se abre con un toque y no depende de la pestaña.
+  // navigator.standalone solo existe en iOS: false = Safari, true = ícono.
+  var consejo = document.getElementById('consejo');
+  function consejoVisto() { try { return !!localStorage.getItem('consejoVisto'); } catch (e) { return false; } }
+  if (window.navigator.standalone === false && !consejoVisto()) consejo.style.display = 'block';
+  document.getElementById('consejoCerrar').onclick = function () {
+    consejo.style.display = 'none';
+    try { localStorage.setItem('consejoVisto', '1'); } catch (e) {}
+  };
+
   // Al volver a la app desde otra (o encender la pantalla), el reto guardado
   // puede haber caducado: se pide uno nuevo para que el primer toque sea rápido.
   document.addEventListener('visibilitychange', function () {

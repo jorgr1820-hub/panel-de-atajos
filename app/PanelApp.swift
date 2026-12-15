@@ -249,6 +249,14 @@ enum Certificados {
         return st != 0
     }
 
+    /// Nombre Bonjour de la Mac (p. ej. «mi-mac.local»). A diferencia de la IP, no
+    /// cambia cuando el router asigna otra dirección, así que los marcadores y el
+    /// ícono de la pantalla de inicio siguen funcionando. Ya está en el certificado.
+    static func nombreBonjour() -> String? {
+        guard let h = SCDynamicStoreCopyLocalHostName(nil) as String?, !h.isEmpty else { return nil }
+        return "\(h).local"
+    }
+
     static func nombresLocales() -> [String] {
         var nombres: [String] = []
         if let h = SCDynamicStoreCopyLocalHostName(nil) as String? { nombres.append("DNS:\(h).local") }
@@ -591,7 +599,7 @@ final class Panel: ObservableObject {
     }
 
     private func revelado(_ d: DispositivoGuardado) -> Revelado {
-        let host = estado?.ip ?? "IP-de-la-Mac"
+        let host = Certificados.nombreBonjour() ?? estado?.ip ?? "IP-de-la-Mac"
         return Revelado(nombre: d.nombre, clave: d.clave, url: "https://\(host):8787/#clave=\(d.clave)")
     }
 
@@ -719,8 +727,12 @@ struct VentanaPrincipal: View {
                     }
                 }
                 if let e = panel.estado {
-                    Text("https://\(e.ip):\(String(e.puerto))").font(.callout.monospaced())
+                    Text("https://\(Certificados.nombreBonjour() ?? e.ip):\(String(e.puerto))").font(.callout.monospaced())
                         .foregroundStyle(.secondary).textSelection(.enabled)
+                    if Certificados.nombreBonjour() != nil {
+                        Text("También: https://\(e.ip):\(String(e.puerto))").font(.caption.monospaced())
+                            .foregroundStyle(.secondary).textSelection(.enabled)
+                    }
                 }
                 if let aviso = panel.aviso {
                     Text(aviso).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
@@ -927,6 +939,8 @@ struct VerCodigo: View {
                 Text("O escribe esta clave en la página del panel:").font(.callout).foregroundStyle(.secondary)
                 Text(revelado.clave).font(.system(size: 22, weight: .semibold, design: .monospaced)).textSelection(.enabled)
             }
+            Text("3. Para abrirlo con un toque: en Safari, Compartir → Añadir a pantalla de inicio. Abre el ícono y escribe la clave una vez: iOS no comparte los datos de Safari con el ícono.")
+                .font(.callout).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             Text("No compartas esta pantalla. Se cerrará sola en \(quedan) s.")
                 .font(.caption).foregroundStyle(.secondary)
             Button("Listo") { cerrar() }.keyboardShortcut(.defaultAction).controlSize(.large)

@@ -6,3 +6,5 @@ Panel de atajos.app/
 *.key
 config.json
 panel.pid
+# Caché de Python (las pruebas la generan)
+__pycache__/
